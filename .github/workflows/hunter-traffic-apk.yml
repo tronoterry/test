@@ -1,0 +1,47 @@
+name: Build Hunter Traffic APK
+
+on:
+  push:
+    branches:
+      - ccr-fa7c9109-j7dkv6
+    paths:
+      - "hunter-traffic/**"
+      - ".github/workflows/hunter-traffic-apk.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: hunter-traffic
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Build release APK
+        run: |
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon
+          cp app/build/outputs/apk/release/app-release.apk HunterTraffic.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hunter-traffic-apk
+          path: hunter-traffic/HunterTraffic.apk
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: hunter-traffic-${{ github.run_number }}
+          name: "Hunter Traffic build ${{ github.run_number }}"
+          body: "APK built from ${{ github.sha }}. Download HunterTraffic.apk and install it on your phone."
+          files: hunter-traffic/HunterTraffic.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

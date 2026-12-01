@@ -1,0 +1,29 @@
+# Hunter Traffic Cams (Android)
+
+Live traffic app for the **Hunter region of NSW** (Newcastle, Lake Macquarie, Maitland, Cessnock/Hunter Valley, Port Stephens, Singleton). Uses the public **Live Traffic NSW** camera and hazard feeds from Transport for NSW. No API key needed.
+
+## Features
+- **Cameras**: all 17 Live Traffic NSW cameras in the Hunter, including the Hunter Expressway, M1 Pacific Motorway, New England Hwy at Hexham and Singleton, Pacific Hwy at Tomago, Nelson Bay Rd, Griffiths Rd and Newcastle Link Rd. Images refresh every 60 s, and you can filter by area or by your favourites (★).
+- **Camera detail**: full-screen view with a 30 s auto-refresh, pinch or double-tap to zoom, a manual refresh button, and *Open in Maps*.
+- **Map**: an OpenStreetMap view (no Google key needed) showing camera markers (tap to open) and coloured alert markers.
+- **Alerts**: current Hunter incidents, roadworks, floods, fires and major events, refreshed every 2 minutes while the app is open. Tap a card to see the full details.
+- The camera list is downloaded live, and a bundled copy is used if the download fails.
+
+## Data sources
+| Data | URL |
+|---|---|
+| Camera list | `https://www.livetraffic.com/datajson/all-feeds-web.json` (`eventType == liveCams`, filtered to the Hunter bounding box) |
+| Camera images | `https://webcams.transport.nsw.gov.au/livetraffic-webcams/cameras/*.jpeg` |
+| Alerts | `https://www.livetraffic.com/traffic/hazards/{incident,roadwork,flood,fire,majorevent}.json` (road `region == "Hunter"` or inside the bounding box) |
+
+Data © Transport for NSW. This is an unofficial app with no affiliation to TfNSW.
+
+## Build
+Stack: AGP 8.7.3 · Kotlin 2.0.21 · Gradle 8.14.3 · Compose BOM 2024.12.01 · compileSdk/targetSdk 35 · minSdk 26.
+
+```bash
+cd hunter-traffic
+echo "sdk.dir=$ANDROID_HOME" > local.properties   # if not already set
+./gradlew assembleRelease
+# -> app/build/outputs/apk/release/app-release.apk  (signed with the debug key, so it installs directly)
+```
