@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.StarBorder
-import androidx.compose.material3.Card
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -108,7 +107,14 @@ fun CamerasScreen(
 @Composable
 private fun CameraCard(cam: Camera, fav: Boolean, onFav: () -> Unit, onClick: () -> Unit) {
     var updated by remember { mutableLongStateOf(0L) }
-    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+    // Plain (unclipped) container: WebView can render blank inside rounded-corner clipping layers,
+    // so the image sits in a square box and only the background is drawn rounded.
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(6.dp))
+            .padding(6.dp),
+    ) {
         Box {
             CameraImage(
                 url = cam.imageUrl,
@@ -130,7 +136,9 @@ private fun CameraCard(cam: Camera, fav: Boolean, onFav: () -> Unit, onClick: ()
                 )
             }
         }
-        Row(Modifier.padding(start = 12.dp, top = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.clickable(onClick = onClick).padding(start = 6.dp, top = 4.dp, bottom = 2.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(cam.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(

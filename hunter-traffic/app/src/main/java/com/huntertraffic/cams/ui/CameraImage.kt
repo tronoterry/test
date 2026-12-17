@@ -2,6 +2,7 @@ package com.huntertraffic.cams.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Color as AColor
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -37,8 +38,10 @@ fun CameraImage(
     fit: Boolean = false,
     zoomable: Boolean = false,
     onUpdated: (Long) -> Unit = {},
+    onFrameSize: (Int, Int) -> Unit = { _, _ -> },
 ) {
     val latestOnUpdated by rememberUpdatedState(onUpdated)
+    val latestOnFrameSize by rememberUpdatedState(onFrameSize)
     val html = remember(url, refreshMs, fit) { cameraHtml(url, refreshMs, fit) }
     val webViewRef = remember { arrayOfNulls<WebView>(1) }
 
@@ -47,6 +50,9 @@ fun CameraImage(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 WebView(ctx).apply {
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
                     setBackgroundColor(AColor.rgb(34, 34, 34))
                     isVerticalScrollBarEnabled = false
                     isHorizontalScrollBarEnabled = false
@@ -54,10 +60,14 @@ fun CameraImage(
                     settings.apply {
                         javaScriptEnabled = true
                         domStorageEnabled = false
-                        cacheMode = WebSettings.LOAD_NO_CACHE
+                        // Cache-busting query string makes every frame a fresh request; normal cache mode
+                        // lets the <img> reuse the bytes the preloader just fetched.
+                        cacheMode = WebSettings.LOAD_DEFAULT
                         loadsImagesAutomatically = true
-                        useWideViewPort = true
-                        loadWithOverviewMode = true
+                        blockNetworkImage = false
+                        // Lay the page out at the view's real size (no 980px "desktop" viewport).
+                        useWideViewPort = false
+                        loadWithOverviewMode = false
                         setSupportZoom(zoomable)
                         builtInZoomControls = zoomable
                         displayZoomControls = false
@@ -69,8 +79,11 @@ fun CameraImage(
                     }
                     addJavascriptInterface(object {
                         @JavascriptInterface
-                        fun loaded(at: Double) {
-                            post { latestOnUpdated(at.toLong()) }
+                        fun loaded(at: Double, w: Int, h: Int) {
+                            post {
+                                latestOnUpdated(at.toLong())
+                                latestOnFrameSize(w, h)
+                            }
                         }
                     }, "App")
                     tag = html
@@ -108,24 +121,35 @@ private fun cameraHtml(url: String, refreshMs: Long, fit: Boolean): String {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes">
 <style>
-  html, body { margin:0; padding:0; width:100%; height:100%; background:#222; overflow:hidden; }
-  img { width:100%; height:100%; object-fit:$objectFit; display:none; }
-  #msg { position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
-         color:#bbb; font:14px sans-serif; text-align:center; padding:12px; box-sizing:border-box; }
+  html, body { margin:0; padding:0; background:#222; overflow:hidden; }
+  /* Pin everything to the viewport so sizing never depends on body height. */
+  #frame { position:fixed; left:0; top:0; width:100vw; height:100vh; }
+  #frame img { position:absolute; left:0; top:0; width:100%; height:100%; object-fit:$objectFit; display:block; }
+  #msg { position:fixed; left:0; top:0; width:100vw; height:100vh; display:flex; align-items:center;
+         justify-content:center; color:#bbb; font:14px sans-serif; text-align:center; padding:12px;
+         box-sizing:border-box; }
 </style></head>
 <body>
-<img id="img" alt="">
+<div id="frame"></div>
 <div id="msg">Loading camera...</div>
 <script>
-  var URL_ = $jsUrl, img = document.getElementById('img'), msg = document.getElementById('msg'), shown = false, fails = 0;
+  var URL_ = $jsUrl, frame = document.getElementById('frame'), msg = document.getElementById('msg'),
+      shown = false, fails = 0, busy = false;
   function load() {
+    if (busy) return;
+    busy = true;
     var n = new Image();
+    n.alt = '';
     n.onload = function () {
-      img.src = n.src; img.style.display = 'block'; msg.style.display = 'none'; shown = true; fails = 0;
-      if (window.App) App.loaded(Date.now());
+      busy = false; fails = 0; shown = true;
+      // Show the element that already holds the downloaded frame (no second request).
+      while (frame.firstChild) frame.removeChild(frame.firstChild);
+      frame.appendChild(n);
+      msg.style.display = 'none';
+      if (window.App) App.loaded(Date.now(), n.naturalWidth, n.naturalHeight);
     };
     n.onerror = function () {
-      fails++;
+      busy = false; fails++;
       if (!shown) { msg.textContent = 'Camera temporarily unavailable - retrying...'; msg.style.display = 'flex'; }
       if (fails < 3) setTimeout(load, 8000);
     };

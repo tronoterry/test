@@ -56,6 +56,7 @@ fun CameraDetailDialog(
     val ctx = LocalContext.current
     var reload by remember { mutableIntStateOf(0) }
     var updated by remember { mutableLongStateOf(0L) }
+    var frameSize by remember { mutableStateOf("") }
 
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Scaffold(
@@ -81,11 +82,12 @@ fun CameraDetailDialog(
             Column(Modifier.padding(pad).fillMaxSize().verticalScroll(rememberScrollState())) {
                 CameraImage(
                     url = cam.imageUrl,
-                    refreshMs = 30_000,
+                    refreshMs = 15_000,
                     reloadKey = reload,
                     fit = true,
                     zoomable = true,
                     onUpdated = { updated = it },
+                    onFrameSize = { w, h -> frameSize = "${w}×${h}" },
                     modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
                 )
                 Column(Modifier.padding(16.dp)) {
@@ -93,12 +95,12 @@ fun CameraDetailDialog(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         "Facing: ${cam.direction.replace("-", "")}   ·   " +
-                            (if (updated > 0) "Last image ${clockTime(updated)}" else "Loading…"),
+                            (if (updated > 0) "Last image ${clockTime(updated)}  ·  $frameSize" else "Loading…"),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        "Live Traffic cameras are still images that update about once a minute. This view re-checks every 30 s; pinch to zoom.",
+                        "Live Traffic cameras are still images that update about once a minute. This view checks for a new frame every 15 s; pinch to zoom.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
