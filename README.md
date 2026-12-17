@@ -27,3 +27,9 @@ No other setup is required — `minSdk` is 24, `targetSdk`/`compileSdk` is 34.
 ## Disclaimer
 
 This app is an independent, unofficial reference, not affiliated with or endorsed by Honda. Maintenance figures (intervals, torque values, fluid capacities) are general reference points — always confirm against Honda's official owner's/service manual for your specific bike before performing work.
+
+---
+
+## Also in this repo
+
+- [`tizen-lean-launcher/`](tizen-lean-launcher/): a minimal, ad-free home screen for Samsung Tizen TVs (built for a 2020 Q80T).

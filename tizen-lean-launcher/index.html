@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=1920, height=1080">
+  <title>Lean Launcher</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="clock">
+      <div id="time">--:--</div>
+      <div id="date"></div>
+    </div>
+    <nav class="actions" id="actions" data-row="0"></nav>
+  </header>
+
+  <main id="rows"></main>
+
+  <footer class="hints" id="hints">
+    <span><b>OK</b> open</span>
+    <span><b>Hold OK</b> options</span>
+    <span><i class="dot red"></i> pin / unpin</span>
+    <span><i class="dot green"></i> hide / unhide</span>
+    <span><i class="dot yellow"></i> move left</span>
+    <span><i class="dot blue"></i> move right</span>
+  </footer>
+
+  <div class="overlay hidden" id="menu" role="dialog" aria-modal="true">
+    <div class="menu-box">
+      <h2 id="menu-title"></h2>
+      <ul id="menu-items"></ul>
+    </div>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="js/platform.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

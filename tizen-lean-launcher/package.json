@@ -1,0 +1,11 @@
+{
+  "name": "lean-launcher-tizen",
+  "version": "1.0.0",
+  "description": "Minimal, ad-free home screen for Samsung Tizen TVs (also loadable as a TizenBrew app module).",
+  "packageType": "app",
+  "appName": "Lean Launcher",
+  "appPath": "index.html",
+  "keys": ["ColorF0Red", "ColorF1Green", "ColorF2Yellow", "ColorF3Blue"],
+  "files": ["index.html", "css", "js", "icon.png", "config.xml"],
+  "license": "MIT"
+}
