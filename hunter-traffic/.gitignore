@@ -4,3 +4,8 @@ local.properties
 .idea/
 *.iml
 .kotlin/
+
+# Release signing key: never commit (stored as GitHub Actions secrets instead)
+signing/
+*.jks
+*.keystore

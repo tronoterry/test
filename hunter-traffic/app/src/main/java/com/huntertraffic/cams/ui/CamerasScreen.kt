@@ -2,9 +2,13 @@ package com.huntertraffic.cams.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -13,10 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Star
@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -82,16 +83,29 @@ fun CamerasScreen(
             }
             return
         }
-        LazyVerticalGrid(
-            columns = GridCells.Adaptive(minSize = 300.dp),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            items(shown, key = { it.id }) { cam ->
-                CameraCard(cam, cam.id in favourites, { onToggleFavourite(cam.id) }, { onOpen(cam) })
-            }
-            item(span = { GridItemSpan(maxLineSpan) }) {
+        // A plain scrolling column (not a lazy grid): there are only ~17 cameras, and keeping every
+        // camera view alive avoids the destroy/reload flashing a recycling list causes while scrolling.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val columns = (maxWidth / 300.dp).toInt().coerceIn(1, 4)
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                shown.chunked(columns).forEach { rowCams ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        rowCams.forEach { cam ->
+                            key(cam.id) {
+                                Box(Modifier.weight(1f)) {
+                                    CameraCard(cam, cam.id in favourites, { onToggleFavourite(cam.id) }, { onOpen(cam) })
+                                }
+                            }
+                        }
+                        repeat(columns - rowCams.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
                 Text(
                     (if (live) "" else "Offline camera list. ") +
                         "Images refresh every minute. Camera data © Transport for NSW (Live Traffic NSW).",

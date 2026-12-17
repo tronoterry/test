@@ -25,5 +25,12 @@ Stack: AGP 8.7.3 · Kotlin 2.0.21 · Gradle 8.14.3 · Compose BOM 2024.12.01 · 
 cd hunter-traffic
 echo "sdk.dir=$ANDROID_HOME" > local.properties   # if not already set
 ./gradlew assembleRelease
-# -> app/build/outputs/apk/release/app-release.apk  (signed with the debug key, so it installs directly)
+# -> app/build/outputs/apk/release/app-release.apk  (signed with the release key if present, see Signing)
 ```
+
+## Signing
+Release APKs are signed with one fixed key, so new versions install as updates. The key is **not** in git.
+- **GitHub Actions:** reads it from the repository secrets `HT_KEYSTORE_BASE64`, `HT_KEYSTORE_PASSWORD`, `HT_KEY_ALIAS` and `HT_KEY_PASSWORD`. Without them, the workflow builds a debug-signed APK and skips publishing a release.
+- **Local builds:** put `hunter-traffic.jks` and `keystore.properties` in `hunter-traffic/signing/` (git-ignored).
+
+Release certificate SHA-256: `1f0737508afcee462aae5673b7d830b9868452c7a4e88e525fd348badf659a6b`

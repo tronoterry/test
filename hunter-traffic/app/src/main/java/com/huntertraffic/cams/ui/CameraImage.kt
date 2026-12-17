@@ -2,6 +2,7 @@ package com.huntertraffic.cams.ui
 
 import android.annotation.SuppressLint
 import android.graphics.Color as AColor
+import android.view.View
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebSettings
@@ -73,9 +74,14 @@ fun CameraImage(
                         displayZoomControls = false
                     }
                     if (!zoomable) {
-                        // Grid thumbnails: let the Compose card underneath handle taps/scrolling.
+                        // Thumbnails: taps/scrolls are handled by the Compose overlay above.
                         setOnTouchListener { _, _ -> true }
                         isFocusable = false
+                        isFocusableInTouchMode = false
+                        overScrollMode = View.OVER_SCROLL_NEVER
+                        // Render into its own GPU layer so it moves in lock-step with the scrolling list
+                        // instead of lagging/flickering behind it.
+                        setLayerType(View.LAYER_TYPE_HARDWARE, null)
                     }
                     addJavascriptInterface(object {
                         @JavascriptInterface

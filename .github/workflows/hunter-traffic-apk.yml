@@ -27,7 +27,22 @@ jobs:
           java-version: "17"
 
       - name: Build release APK
+        # Signed with the app's fixed release key from repository secrets, so every build installs as an
+        # update. Required secrets: HT_KEYSTORE_BASE64, HT_KEYSTORE_PASSWORD, HT_KEY_ALIAS, HT_KEY_PASSWORD.
+        env:
+          HT_KEYSTORE_BASE64: ${{ secrets.HT_KEYSTORE_BASE64 }}
+          HT_KEYSTORE_PASSWORD: ${{ secrets.HT_KEYSTORE_PASSWORD }}
+          HT_KEY_ALIAS: ${{ secrets.HT_KEY_ALIAS }}
+          HT_KEY_PASSWORD: ${{ secrets.HT_KEY_PASSWORD }}
         run: |
+          if [ -n "$HT_KEYSTORE_BASE64" ]; then
+            echo "$HT_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export HT_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+          else
+            echo "::warning::HT_KEYSTORE_* secrets not set - APK is debug-signed and will not be published as a release."
+            echo "SIGNED=false" >> "$GITHUB_ENV"
+          fi
           chmod +x ./gradlew
           ./gradlew assembleRelease --no-daemon
           cp app/build/outputs/apk/release/app-release.apk HunterTraffic.apk
@@ -38,6 +53,7 @@ jobs:
           path: hunter-traffic/HunterTraffic.apk
 
       - uses: softprops/action-gh-release@v2
+        if: env.SIGNED == 'true'
         with:
           tag_name: hunter-traffic-${{ github.run_number }}
           name: "Hunter Traffic build ${{ github.run_number }}"

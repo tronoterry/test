@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -12,16 +14,47 @@ android {
         applicationId = "com.huntertraffic.cams"
         minSdk = 26
         targetSdk = 35
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
+    // One fixed key for every build, so new APKs install over old ones.
+    // Source: HT_KEYSTORE_* env vars (GitHub secrets in CI), else signing/keystore.properties (local only,
+    // git-ignored). If neither exists the build falls back to the debug key and warns.
+    val signingProps = Properties().apply {
+        val f = rootProject.file("signing/keystore.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    fun signingValue(env: String, key: String): String? =
+        System.getenv(env)?.takeIf { it.isNotBlank() } ?: signingProps.getProperty(key)
+
+    val releaseStore = signingValue("HT_KEYSTORE_FILE", "storeFile")?.let { path ->
+        rootProject.file("signing").resolve(path).takeIf { it.exists() } ?: file(path).takeIf { it.exists() }
+    }
+
+    signingConfigs {
+        if (releaseStore != null) {
+            create("release") {
+                storeFile = releaseStore
+                storePassword = signingValue("HT_KEYSTORE_PASSWORD", "storePassword")
+                keyAlias = signingValue("HT_KEY_ALIAS", "keyAlias")
+                keyPassword = signingValue("HT_KEY_PASSWORD", "keyPassword")
+            }
+        } else {
+            logger.warn("Hunter Traffic: release keystore not found - signing with the DEBUG key. " +
+                "This APK will NOT install over builds signed with the release key.")
+        }
+    }
+    val appSigning = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
+
     buildTypes {
+        debug {
+            signingConfig = appSigning
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Signed with the debug key so the release APK is installable without a keystore.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = appSigning
         }
     }
 
