@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Glass Shell</string>
+    <string name="accessibility_label">Glass Shell gestures</string>
+    <string name="accessibility_desc">Lets Glass Shell lock the screen (double-tap home), open system recents, take screenshots and open the system quick settings. It reads no screen content.</string>
+</resources>
