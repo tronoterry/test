@@ -108,13 +108,15 @@ fun CamerasScreen(
 @Composable
 private fun CameraCard(cam: Camera, fav: Boolean, onFav: () -> Unit, onClick: () -> Unit) {
     var updated by remember { mutableLongStateOf(0L) }
-    Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Box {
             CameraImage(
                 url = cam.imageUrl,
                 modifier = Modifier.fillMaxWidth().aspectRatio(16f / 9f),
                 onUpdated = { updated = it },
             )
+            // Transparent layer above the WebView so taps open the camera and drags scroll the grid.
+            Box(Modifier.matchParentSize().clickable(onClick = onClick))
             if (updated > 0) {
                 Text(
                     "Updated ${timeAgo(updated)}",

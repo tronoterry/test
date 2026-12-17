@@ -4,7 +4,7 @@ Live traffic app for the **Hunter region of NSW** (Newcastle, Lake Macquarie, Ma
 
 ## Features
 - **Cameras**: all 17 Live Traffic NSW cameras in the Hunter, including the Hunter Expressway, M1 Pacific Motorway, New England Hwy at Hexham and Singleton, Pacific Hwy at Tomago, Nelson Bay Rd, Griffiths Rd and Newcastle Link Rd. Images refresh every 60 s, and you can filter by area or by your favourites (★).
-- **Camera detail**: full-screen view with a 30 s auto-refresh, pinch or double-tap to zoom, a manual refresh button, and *Open in Maps*.
+- **Camera detail**: full-screen view with a 30 s auto-refresh (Live Traffic cameras are still images that update about once a minute, not video), pinch to zoom, a manual refresh button, and *Maps* / *Open in browser* / *Live Traffic NSW* fallbacks.
 - **Map**: an OpenStreetMap view (no Google key needed) showing camera markers (tap to open) and coloured alert markers.
 - **Alerts**: current Hunter incidents, roadworks, floods, fires and major events, refreshed every 2 minutes while the app is open. Tap a card to see the full details.
 - The camera list is downloaded live, and a bundled copy is used if the download fails.
@@ -13,7 +13,7 @@ Live traffic app for the **Hunter region of NSW** (Newcastle, Lake Macquarie, Ma
 | Data | URL |
 |---|---|
 | Camera list | `https://www.livetraffic.com/datajson/all-feeds-web.json` (`eventType == liveCams`, filtered to the Hunter bounding box) |
-| Camera images | `https://webcams.transport.nsw.gov.au/livetraffic-webcams/cameras/*.jpeg` |
+| Camera images | `https://webcams.transport.nsw.gov.au/livetraffic-webcams/cameras/*.jpeg` (loaded through the system WebView, because the server only returns the JPEG to real browsers) |
 | Alerts | `https://www.livetraffic.com/traffic/hazards/{incident,roadwork,flood,fire,majorevent}.json` (road `region == "Hunter"` or inside the bounding box) |
 
 Data © Transport for NSW. This is an unofficial app with no affiliation to TfNSW.

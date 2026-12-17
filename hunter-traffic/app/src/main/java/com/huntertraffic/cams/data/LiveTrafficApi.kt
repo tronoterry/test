@@ -1,7 +1,5 @@
 package com.huntertraffic.cams.data
 
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -31,8 +29,6 @@ object LiveTrafficApi {
         "fire" to EventKind.FIRE,
         "majorevent" to EventKind.EVENT,
     )
-
-    class NotAnImageException : IOException("Camera image unavailable")
 
     private fun download(url: String): ByteArray {
         val conn = URL(url).openConnection() as HttpURLConnection
@@ -153,11 +149,4 @@ object LiveTrafficApi {
             .replace("&nbsp;", " ").replace("&amp;", "&").replace("&quot;", "\"")
             .replace("&#39;", "'").replace("&lt;", "<").replace("&gt;", ">")
             .lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n")
-
-    /** Downloads a camera JPEG, adding a cache-buster so we always get the latest frame. */
-    suspend fun fetchCameraImage(url: String): Bitmap = withContext(Dispatchers.IO) {
-        val sep = if (url.contains('?')) '&' else '?'
-        val bytes = download("$url${sep}t=${System.currentTimeMillis() / 15_000}")
-        BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw NotAnImageException()
-    }
 }
