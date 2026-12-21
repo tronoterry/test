@@ -22,6 +22,11 @@ class AppTheme {
       tertiary: accent,
     ).copyWith(
       primary: isDark ? const Color(0xFFAFC6FF) : brand,
+      tertiary: isDark ? const Color(0xFFF2C170) : const Color(0xFF8A5A00),
+      tertiaryContainer:
+          isDark ? const Color(0xFF3D2E12) : const Color(0xFFFFF0D2),
+      onTertiaryContainer:
+          isDark ? const Color(0xFFFFDDA6) : const Color(0xFF4E3300),
       surface: isDark ? const Color(0xFF10141B) : const Color(0xFFF7F8FB),
       surfaceContainerLow:
           isDark ? const Color(0xFF181D26) : const Color(0xFFFFFFFF),

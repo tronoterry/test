@@ -200,7 +200,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Get a key at console.anthropic.com → API keys. Usage is billed to your Anthropic account.',
+                        'Get a key at console.anthropic.com under API keys. Usage is billed to your Anthropic account.',
                         style: text.bodySmall
                             ?.copyWith(color: scheme.onSurfaceVariant),
                       ),
