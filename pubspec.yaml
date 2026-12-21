@@ -1,33 +1,38 @@
 name: cover_letter_app
-description: "Generates a tailored cover letter from your resume and a job description."
+description: "LetterCraft: tailored, professional cover letters from your resume and a job description, written by Claude."
 publish_to: 'none'
-version: 1.0.0+1
+version: 2.0.0+2
 
 environment:
-  sdk: '>=3.4.0 <4.0.0'
-  flutter: '>=3.22.0'
+  sdk: '>=3.11.0 <4.0.0'
+  flutter: '>=3.47.0'
 
 dependencies:
   flutter:
     sdk: flutter
+  # Official Material Design widgets (split out of the Flutter SDK in 3.47).
+  material_ui: ^1.14.0
 
-  # Pick PDF/DOCX files and free-form text for the resume and job description.
-  file_picker: ^11.0.2
-
-  # Extract plain text from PDF resumes (Android: PdfBox-Android, iOS: PDFKit). MIT licensed.
+  # Pick resume / job description files.
+  file_picker: ^13.6.3
+  # On-device PDF text extraction (PdfBox-Android). MIT licensed.
   qnox_pdf_text: ^0.1.2
-
-  # Used to unzip .docx files so we can read word/document.xml ourselves.
-  archive: ^4.0.9
-
-  # Calls the Anthropic API to draft the cover letter.
-  http: ^1.6.0
-
-  # Stores the user's API key securely on-device (Android Keystore backed).
-  flutter_secure_storage: ^10.3.1
-
-  # Share the finished cover letter to other apps (email, docs, etc).
-  share_plus: ^12.0.2
+  # Unzips .docx files so we can read word/document.xml.
+  archive: ^4.7.1
+  # Anthropic Messages API (streaming).
+  http: ^1.7.0
+  # API key in Android Keystore-backed storage.
+  flutter_secure_storage: ^11.2.0
+  # Non-secret preferences (profile, model, theme).
+  shared_preferences: ^2.5.6
+  # App documents folder for saved resume + history.
+  path_provider: ^2.1.7
+  # Share letters as text or PDF.
+  share_plus: ^13.3.1
+  # Build a formatted PDF of the letter.
+  pdf: ^3.14.0
+  # Date formatting.
+  intl: ^0.20.3
 
 dev_dependencies:
   flutter_test:
@@ -36,3 +41,5 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
+  assets:
+    - assets/fonts/

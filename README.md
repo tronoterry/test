@@ -1,64 +1,89 @@
-# Cover Letter Generator
+# LetterCraft — cover letter generator (Android)
 
-A small Flutter Android app that reads your resume (PDF or DOCX), takes a job
-description (pasted or uploaded as a file), and asks Claude (Anthropic API)
-to write a tailored cover letter using only facts from your resume.
+A Flutter Android app that writes tailored, professional cover letters with
+Claude, using your resume and a job description. Everything except the API
+call stays on your phone.
 
 ## Features
 
-- Upload a resume as **PDF** or **DOCX** — text is extracted on-device.
-- Paste a job description, or upload it as a **PDF / DOCX / TXT** file.
-- Generates a cover letter via the Anthropic Messages API using your own API key.
-- Copy or share the result.
+- **Resume once, reuse forever** — upload a PDF, DOCX or TXT (or paste text).
+  It's saved on-device for every future letter. Scanned PDFs with no
+  selectable text are sent to Claude as the original PDF, which it reads directly.
+- **Job details** — paste the ad, paste from clipboard in one tap, or attach a
+  PDF/DOCX/TXT. Optional job title, company, hiring manager and "things to
+  emphasise" notes.
+- **Style controls** — tone (Professional, Warm, Enthusiastic, Direct,
+  Executive), length (Short / Standard / Detailed), writing quality
+  (Fast / Balanced / Best) and spelling (Australian, British, US, …).
+- **Live writing** — the letter streams in as Claude writes it; stop any time.
+- **Edit and refine** — edit by hand, or ask Claude for changes: one-tap
+  "Shorter", "More formal", "Stronger opening", "Show results", "Fix flow",
+  or your own instruction. Hand edits are kept. Undo the last change.
+- **Export** — share a formatted PDF (Classic serif or Modern sans letterhead
+  built from your details) or plain text to email, Drive, Files, print, etc.
+- **Letters library** — every letter is saved automatically; search, reopen,
+  refine, re-export, swipe to delete (with undo).
+- **Settings** — API key (verified with Anthropic before saving, stored in
+  Android Keystore-backed storage), model picker (Claude Opus 5.5 default,
+  Sonnet 5.5, Haiku 5.5 or any model ID), your contact details, defaults,
+  light/dark/system theme.
 
-## Getting an APK
+## Getting the APK
 
-This sandbox can't compile a `.apk` directly (no Android SDK / network access
-to `dl.google.com`), so the build runs in GitHub Actions instead:
+Every push to this branch runs `.github/workflows/build-apk.yml`, which
+analyses, tests, builds a release APK and publishes it as a GitHub Release
+named **"LetterCraft build N"** (and as an Actions artifact). On your phone,
+open the release, download `LetterCraft.apk` and tap it to install (allow
+"Install unknown apps" for your browser or file manager when asked).
 
-1. Push to any branch (already wired up via `.github/workflows/build-apk.yml`).
-2. Open the repo's **Actions** tab → the latest "Build APK" run → **Artifacts**.
-3. Download `cover-letter-app-apk.zip`, which contains:
-   - `app-release.apk` — smaller, optimized build (signed with the Flutter debug key, so it installs fine but isn't suitable for the Play Store as-is).
-   - `app-debug.apk` — unoptimized, for troubleshooting.
-4. Transfer the APK to your phone and tap it to install (you'll need to allow
-   "install unknown apps" for whichever app you used to open the file).
+### Signing (so updates install over each other)
 
-To build locally instead (requires Flutter + Android SDK installed):
+By default the workflow signs with a debug key cached between runs. For a
+permanent key, create one and add four repository secrets:
+
+```bash
+keytool -genkeypair -v -keystore lettercraft.jks -alias lettercraft \
+  -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 lettercraft.jks   # -> CL_KEYSTORE_BASE64
+```
+
+Secrets: `CL_KEYSTORE_BASE64`, `CL_KEYSTORE_PASSWORD`, `CL_KEY_ALIAS`,
+`CL_KEY_PASSWORD`. Locally you can use `android/key.properties`
+(`storeFile`, `storePassword`, `keyAlias`, `keyPassword`; git-ignored).
+
+### Building locally
+
+Requires Flutter 3.50+ and the Android SDK.
 
 ```bash
 flutter pub get
+flutter test
 flutter build apk --release
 # -> build/app/outputs/flutter-apk/app-release.apk
 ```
 
-## Setting up the API key
+## API key
 
-1. Get an API key from https://console.anthropic.com.
-2. Open the app → tap the gear icon → paste the key → Save.
-3. The key is stored only on-device (Android Keystore, via
-   `flutter_secure_storage`) and is sent only to `api.anthropic.com`.
+Create a key at <https://console.anthropic.com> → API keys, then in the app
+open **Settings → Anthropic API key → Add key**. Usage is billed to your
+Anthropic account. The key is only ever sent to `api.anthropic.com`.
 
 ## Project layout
 
 ```
 lib/
-  main.dart
-  screens/        # Home, Settings, Result screens
+  main.dart                     app start-up + theme mode
+  theme/app_theme.dart          design tokens (navy brand, Material 3)
+  models/                       letter options, saved letters, profile
   services/
-    file_text_service.dart      # PDF/DOCX -> plain text
-    cover_letter_service.dart   # Anthropic API call
-    secure_storage_service.dart # API key / model persistence
-android/          # standard Flutter Android project
-.github/workflows/build-apk.yml
+    anthropic_client.dart       Messages API over HTTP + SSE streaming
+    prompt_builder.dart         system prompt + request content
+    file_text_service.dart      PDF / DOCX / TXT -> text
+    export_service.dart         PDF + text export via share sheet
+    settings_store.dart         API key (secure), preferences
+    document_store.dart         saved resume + letter history (JSON)
+  screens/                      Write, Letters, Settings, Result
+  widgets/common.dart           shared UI pieces
+assets/fonts/                   Liberation Sans/Serif (SIL OFL) for PDFs
+scripts/generate_icons.py       regenerates launcher icons (Pillow)
 ```
-
-## Notes on dependencies
-
-- PDF text extraction uses `qnox_pdf_text` (MIT, wraps PdfBox-Android /
-  PDFKit) instead of Syncfusion's PDF package, to avoid requiring a
-  Syncfusion license key for what is otherwise a simple personal app.
-- DOCX text extraction is hand-rolled (unzip with `archive` + a small regex
-  over `word/document.xml`) rather than pulling in a package, since the only
-  actively maintained DOCX-to-text package available pinned an old `xml`
-  package version that conflicted with other dependencies.

@@ -1,9 +1,18 @@
-name: Build APK
+name: Build LetterCraft APK
 
 on:
   push:
-    branches: ["**"]
+    branches:
+      - claude/project-thread-rq1b4v
+      - claude/cover-letter-generator-app-1nk8cv
   workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+concurrency:
+  group: lettercraft-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -14,29 +23,63 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: "21"
 
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          flutter-version: "3.50.3"
+          cache: true
+
+      # Fallback signing: keep one debug key across builds (cached) so updates
+      # install over each other when no release key secrets are configured.
+      - name: Restore signing key cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: lettercraft-debug-keystore-v1
 
       - name: Install dependencies
         run: flutter pub get
 
       - name: Analyze
-        run: flutter analyze
-        continue-on-error: true
+        run: flutter analyze --no-fatal-infos
+
+      - name: Unit tests
+        run: flutter test
 
       - name: Build release APK
-        run: flutter build apk --release
-
-      - name: Build debug APK
-        run: flutter build apk --debug
+        # Optional fixed release key. Add these repository secrets to use it:
+        # CL_KEYSTORE_BASE64, CL_KEYSTORE_PASSWORD, CL_KEY_ALIAS, CL_KEY_PASSWORD
+        env:
+          CL_KEYSTORE_BASE64: ${{ secrets.CL_KEYSTORE_BASE64 }}
+          CL_KEYSTORE_PASSWORD: ${{ secrets.CL_KEYSTORE_PASSWORD }}
+          CL_KEY_ALIAS: ${{ secrets.CL_KEY_ALIAS }}
+          CL_KEY_PASSWORD: ${{ secrets.CL_KEY_PASSWORD }}
+        run: |
+          if [ -n "$CL_KEYSTORE_BASE64" ]; then
+            echo "$CL_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            export CL_KEYSTORE_FILE="$RUNNER_TEMP/release.jks"
+            echo "Signing with the release key from secrets."
+          else
+            echo "::notice::No CL_KEYSTORE_* secrets - signing with the cached debug key."
+          fi
+          flutter build apk --release --build-number=${{ github.run_number }}
+          cp build/app/outputs/flutter-apk/app-release.apk LetterCraft.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: cover-letter-app-apk
-          path: |
-            build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/flutter-apk/app-debug.apk
+          name: LetterCraft-apk
+          path: LetterCraft.apk
           retention-days: 30
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: lettercraft-build-${{ github.run_number }}
+          name: "LetterCraft build ${{ github.run_number }}"
+          target_commitish: ${{ github.sha }}
+          body: |
+            LetterCraft (cover letter generator) built from ${{ github.sha }}.
+            Download LetterCraft.apk below on your phone and open it to install.
+          files: LetterCraft.apk

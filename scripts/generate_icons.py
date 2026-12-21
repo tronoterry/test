@@ -1,83 +1,87 @@
-"""Generates simple solid-color rounded-square PNG launcher icons.
+"""Generates LetterCraft launcher icons (legacy + adaptive) with Pillow.
 
-Run once during development; the resulting PNGs are committed to the repo
-so the Android build doesn't depend on any image-processing library.
+Dev-only helper: run `python3 scripts/generate_icons.py` from the repo root and
+commit the PNGs, so the Android build needs no image tooling.
 """
-import os
-import struct
-import zlib
+from pathlib import Path
 
-SIZES = {
-    "mipmap-mdpi": 48,
-    "mipmap-hdpi": 72,
-    "mipmap-xhdpi": 96,
-    "mipmap-xxhdpi": 144,
-    "mipmap-xxxhdpi": 192,
-}
+from PIL import Image, ImageDraw
 
-BG = (37, 99, 235, 255)  # #2563EB
-FG = (255, 255, 255, 255)
+RES = Path(__file__).resolve().parent.parent / "android/app/src/main/res"
+NAVY = (31, 58, 104, 255)
+PAPER = (255, 255, 255, 255)
+LINE = (196, 205, 222, 255)
+GOLD = (224, 163, 58, 255)
 
-ROOT = os.path.join(os.path.dirname(__file__), "..", "android", "app", "src", "main", "res")
+LEGACY = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
+ADAPTIVE = {"mdpi": 108, "hdpi": 162, "xhdpi": 216, "xxhdpi": 324, "xxxhdpi": 432}
+SS = 4  # supersampling factor for smooth edges
 
 
-def png_chunk(tag, data):
-    return (
-        struct.pack(">I", len(data))
-        + tag
-        + data
-        + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
-    )
+def draw_mark(d: ImageDraw.ImageDraw, size: int, scale: float) -> None:
+    """Paper sheet with text lines and a gold quill stroke, centred."""
+    c = size / 2
+    w, h = size * 0.42 * scale, size * 0.52 * scale
+    x0, y0 = c - w / 2, c - h / 2
+    r = size * 0.035 * scale
+    d.rounded_rectangle([x0, y0, x0 + w, y0 + h], radius=r, fill=PAPER)
+    # folded corner
+    f = w * 0.26
+    d.polygon([(x0 + w - f, y0), (x0 + w, y0 + f), (x0 + w - f, y0 + f)], fill=LINE)
+    # text lines
+    lh = h * 0.055
+    for i, frac in enumerate([0.55, 0.78, 0.78, 0.62, 0.0, 0.3]):
+        if frac == 0:
+            continue
+        ly = y0 + h * 0.3 + i * h * 0.095
+        d.rounded_rectangle([x0 + w * 0.14, ly, x0 + w * (0.14 + frac), ly + lh],
+                            radius=lh / 2, fill=LINE)
+    # gold signature swoosh along the bottom right
+    sw = size * 0.022 * scale
+    pts = [(x0 + w * 0.48, y0 + h * 0.9), (x0 + w * 0.62, y0 + h * 0.82),
+           (x0 + w * 0.74, y0 + h * 0.9), (x0 + w * 0.92, y0 + h * 0.78)]
+    d.line(pts, fill=GOLD, width=max(1, int(sw)), joint="curve")
 
 
-def make_icon(size):
-    pixels = bytearray()
-    cx = cy = size / 2
-    r_outer = size * 0.46
-    # A simple envelope-ish mark: rounded square background + a smaller
-    # white rounded rectangle "letter" shape near the center.
-    letter_w = size * 0.46
-    letter_h = size * 0.32
-    lx0, ly0 = cx - letter_w / 2, cy - letter_h / 2
-    lx1, ly1 = cx + letter_w / 2, cy + letter_h / 2
-
-    for y in range(size):
-        row = bytearray()
-        for x in range(size):
-            dx, dy = x - cx + 0.5, y - cy + 0.5
-            dist = (dx * dx + dy * dy) ** 0.5
-            if dist <= r_outer:
-                if lx0 <= x < lx1 and ly0 <= y < ly1:
-                    color = FG
-                else:
-                    color = BG
-            else:
-                color = (0, 0, 0, 0)
-            row.extend(color)
-        pixels.append(0)  # filter type 0 for this scanline
-        pixels.extend(row)
-
-    raw = bytes(pixels)
-    compressed = zlib.compress(raw, 9)
-
-    sig = b"\x89PNG\r\n\x1a\n"
-    ihdr = struct.pack(">IIBBBBB", size, size, 8, 6, 0, 0, 0)
-    return (
-        sig
-        + png_chunk(b"IHDR", ihdr)
-        + png_chunk(b"IDAT", compressed)
-        + png_chunk(b"IEND", b"")
-    )
+def legacy(size: int) -> Image.Image:
+    big = size * SS
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    pad = big * 0.04
+    d.rounded_rectangle([pad, pad, big - pad, big - pad], radius=big * 0.22, fill=NAVY)
+    draw_mark(d, big, 1.25)
+    return img.resize((size, size), Image.LANCZOS)
 
 
-def main():
-    for folder, size in SIZES.items():
-        out_dir = os.path.join(ROOT, folder)
-        os.makedirs(out_dir, exist_ok=True)
-        out_path = os.path.join(out_dir, "ic_launcher.png")
-        with open(out_path, "wb") as f:
-            f.write(make_icon(size))
-        print(f"wrote {out_path} ({size}x{size})")
+def foreground(size: int) -> Image.Image:
+    big = size * SS
+    img = Image.new("RGBA", (big, big), (0, 0, 0, 0))
+    draw_mark(ImageDraw.Draw(img), big, 0.95)  # stays inside the 66dp safe zone
+    return img.resize((size, size), Image.LANCZOS)
+
+
+def main() -> None:
+    for density, px in LEGACY.items():
+        out = RES / f"mipmap-{density}"
+        out.mkdir(parents=True, exist_ok=True)
+        legacy(px).save(out / "ic_launcher.png")
+    for density, px in ADAPTIVE.items():
+        foreground(px).save(RES / f"mipmap-{density}" / "ic_launcher_foreground.png")
+    anydpi = RES / "mipmap-anydpi-v26"
+    anydpi.mkdir(exist_ok=True)
+    (anydpi / "ic_launcher.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n'
+        '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+        '    <background android:drawable="@color/ic_launcher_background"/>\n'
+        '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+        '    <monochrome android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+        '</adaptive-icon>\n')
+    values = RES / "values"
+    (values / "colors.xml").write_text(
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n'
+        '    <color name="ic_launcher_background">#1F3A68</color>\n'
+        '    <color name="launch_background">#1F3A68</color>\n'
+        '</resources>\n')
 
 
 if __name__ == "__main__":
